@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { useConfetti } from "../hooks/use-confetti";
 
 interface DrawResultProps {
   number: number | null;
@@ -14,60 +15,86 @@ export function DrawResult({
 }: DrawResultProps) {
   const countdownSeconds = Number(import.meta.env.VITE_COUNTDOWN_SECONDS) || 5;
   const [countdown, setCountdown] = useState(countdownSeconds);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const { triggerConfetti } = useConfetti();
 
-  useEffect(() => {
-    // Create audio element for countdown tick sound
-    // Using Web Audio API to generate a simple beep
-    const audioContext = new (window.AudioContext ||
-      (window as any).webkitAudioContext)();
+  const playTickSound = () => {
+    try {
+      // Create audio context on first use (avoids autoplay restrictions)
+      if (!audioContextRef.current) {
+        audioContextRef.current = new (window.AudioContext ||
+          (window as any).webkitAudioContext)();
+      }
 
-    const playTick = () => {
+      const audioContext = audioContextRef.current;
+
+      // Resume context if suspended (needed for some browsers)
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
+      // Create a soft woodblock/marimba-like sound - natural and pleasant
       const oscillator = audioContext.createOscillator();
       const gainNode = audioContext.createGain();
+      const filter = audioContext.createBiquadFilter();
 
-      oscillator.connect(gainNode);
+      oscillator.connect(filter);
+      filter.connect(gainNode);
       gainNode.connect(audioContext.destination);
 
-      oscillator.frequency.value = 800; // 800 Hz tone
-      oscillator.type = "sine";
+      // Soft marimba-like tone - warm and gentle
+      oscillator.frequency.value = 587; // D5 - pleasant mid-high tone
+      oscillator.type = "triangle"; // Warmer than sine
 
-      gainNode.gain.setValueAtTime(0.1, audioContext.currentTime); // Low volume
+      // Low-pass filter for softer sound
+      filter.type = "lowpass";
+      filter.frequency.value = 2000;
+
+      // 26% volume with quick decay for wood-block effect
+      gainNode.gain.setValueAtTime(0.26, audioContext.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(
-        0.01,
-        audioContext.currentTime + 0.1
+        0.001,
+        audioContext.currentTime + 0.25
       );
 
       oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + 0.1);
-    };
-
-    audioRef.current = { play: playTick } as any;
-  }, []);
+      oscillator.stop(audioContext.currentTime + 0.25);
+    } catch (e) {
+      console.log("Audio playback failed:", e);
+    }
+  };
 
   useEffect(() => {
     if (isDrawing) {
       setCountdown(countdownSeconds);
+
+      // Play sound immediately when drawing starts
+      playTickSound();
+
       const interval = setInterval(() => {
         setCountdown((prev) => {
           if (prev <= 1) {
             clearInterval(interval);
             return 0;
           }
-          // Play tick sound
-          if (audioRef.current && prev > 1) {
-            try {
-              audioRef.current.play();
-            } catch (e) {
-              // Silently fail if audio can't play
-            }
-          }
+
+          // Play tick sound on each countdown
+          playTickSound();
+
           return prev - 1;
         });
       }, 1000);
+
       return () => clearInterval(interval);
     }
   }, [isDrawing, countdownSeconds]);
+
+  // Trigger confetti when number is revealed
+  useEffect(() => {
+    if (!isDrawing && number !== null && !isExhausted) {
+      triggerConfetti();
+    }
+  }, [isDrawing, number, isExhausted]);
 
   return (
     <div className="min-h-[200px] flex items-center justify-center mb-8">
