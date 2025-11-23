@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  /* Custom wedding colors - More vibrant! */
+  --color-wedding-pink: #ff8fb3;
+  --color-wedding-lavender: #b88ce8;
+  --color-wedding-green: #7bc88a;
+  --color-wedding-cream: #fff5e6;
+  --color-wedding-blush: #ff9ec4;
+  --color-wedding-purple: #d2a8ff;
+  --color-wedding-charcoal: #2d2d2d;
+  --color-wedding-gray: #5a5a5a;
+  --color-wedding-light-gray: #8a8a8a;
+
+  /* Custom font family - Outfit replaces the default sans font */
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+
+  /* Custom gradients - Clear sky to fresh grass */
+  --gradient-wedding: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    #87ceeb 50%,
+    #98fb98 100%
+  );
+  --gradient-button: linear-gradient(135deg, #7bc88a 0%, #b88ce8 100%);
+  --gradient-button-disabled: linear-gradient(135deg, #d0d0d0 0%, #b8b8b8 100%);
+}
+
+@layer base {
+  * {
+    @apply m-0 p-0 box-border;
+  }
+
+  body {
+    @apply font-sans antialiased text-wedding-charcoal overflow-hidden w-screen h-screen;
+    background: var(--gradient-wedding);
+  }
+
+  #root {
+    @apply w-full h-full;
+  }
+
+  button {
+    @apply font-sans;
+  }
+}
